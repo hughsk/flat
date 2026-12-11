@@ -9,7 +9,8 @@ if (filepath) {
   // Read from file
   const file = path.resolve(process.cwd(), filepath)
   fs.accessSync(file, fs.constants.R_OK) // allow to throw if not readable
-  out(JSON.parse(fs.readFileSync(file)))
+  const json = fs.readFileSync(file, 'utf8').replace(/^\uFEFF/, '')
+  out(JSON.parse(json))
 } else if (process.stdin.isTTY) {
   usage(0)
 } else {

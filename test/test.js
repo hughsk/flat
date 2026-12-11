@@ -1,6 +1,7 @@
 import assert from 'node:assert'
-import { exec } from 'node:child_process'
-import { readFileSync } from 'node:fs'
+import { exec, execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
 import path from 'node:path'
 import { describe, test } from 'node:test'
 import { fileURLToPath } from 'node:url'
@@ -619,6 +620,17 @@ describe('CLI', function () {
       assert.strictEqual(stdout.trim(), JSON.stringify(flatten(pkg), null, 2))
       done()
     })
+  })
+
+  test('can read a filename with a UTF-8 BOM', function (t) {
+    const cli = path.resolve(__dirname, '..', pkg.bin.flat)
+    const dir = mkdtempSync(path.join(tmpdir(), 'flat-cli-'))
+    t.after(() => rmSync(dir, { recursive: true, force: true }))
+    const file = path.join(dir, 'export with BOM.json')
+    writeFileSync(file, '\uFEFF{"nested":{"message":"héllo"}}')
+
+    const stdout = execFileSync(process.execPath, [cli, file], { encoding: 'utf8' })
+    assert.deepStrictEqual(JSON.parse(stdout), { 'nested.message': 'héllo' })
   })
 
   test('exits with usage if no file', function (t, done) {
