@@ -8,6 +8,7 @@ export interface FlattenOptions {
 export function flatten<T, R>(target: T, options?: FlattenOptions): R;
 
 export interface UnflattenOptions {
+  arrayLimit?: number;
   delimiter?: string;
   object?: boolean;
   overwrite?: boolean;

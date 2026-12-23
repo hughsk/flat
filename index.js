@@ -50,6 +50,9 @@ export function flatten (target, opts) {
 export function unflatten (target, opts) {
   opts = opts || {}
 
+  const arrayLimit = typeof opts.arrayLimit === 'number' && !Number.isNaN(opts.arrayLimit)
+    ? opts.arrayLimit
+    : 1000
   const delimiter = opts.delimiter || '.'
   const overwrite = opts.overwrite || false
   const transformKey = opts.transformKey || keyIdentity
@@ -72,6 +75,19 @@ export function unflatten (target, opts) {
     )
       ? key
       : parsedKey
+  }
+
+  function exceedsArrayLimit (array, key) {
+    if (key === 'length') {
+      return true
+    }
+
+    // Only canonical array indices can extend length. For example, '05000'
+    // is an ordinary property when opts.object preserves the string key.
+    const index = Number(key)
+    return index > arrayLimit && index > array.length &&
+      Number.isInteger(index) && index < 4294967295 &&
+      (typeof key === 'number' || String(index) === key)
   }
 
   function addKeys (keyPrefix, recipient, target) {
@@ -140,6 +156,10 @@ export function unflatten (target, opts) {
             ? []
             : {}
         )
+      }
+
+      if (Array.isArray(recipient[key1]) && exceedsArrayLimit(recipient[key1], key2)) {
+        recipient[key1] = Object.assign({}, recipient[key1])
       }
 
       recipient = recipient[key1]

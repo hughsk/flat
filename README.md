@@ -115,6 +115,30 @@ unflatten({
 // }
 ```
 
+### arrayLimit
+
+The highest array index `unflatten` will create when doing so would leave a gap
+in the array. The default is `1000`, including when `arrayLimit` is `NaN`.
+This stops a small untrusted input such as
+`{ 'a.4294967294': 1 }` from creating an enormous sparse array. When the limit is
+exceeded, or a key would set the `length` of an array, an object is created instead:
+
+``` javascript
+unflatten({
+    'hello.0': 'ipsum',
+    'hello.5000': 'lorem'
+})
+
+// hello: {
+//     0: 'ipsum',
+//     5000: 'lorem'
+// }
+```
+
+Arrays whose elements appear in order without gaps are not limited, so large
+arrays can still be flattened and unflattened. Set `arrayLimit` to `Infinity` to
+allow any index.
+
 ### overwrite
 
 When enabled, existing keys in the unflattened object may be overwritten if they cannot hold a newly encountered nested value:
