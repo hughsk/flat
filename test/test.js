@@ -587,6 +587,83 @@ describe('Arrays', function () {
   })
 })
 
+describe('Array limit', function () {
+  test('Should create an object when an index exceeds the limit', function () {
+    assert.deepStrictEqual(unflatten({ 'a.4294967294': 'x' }), { a: { 4294967294: 'x' } })
+    assert.deepStrictEqual(unflatten({ 'a.1001': 'x' }), { a: { 1001: 'x' } })
+  })
+
+  test('Should allow sparse arrays up to the limit', function () {
+    const { a } = unflatten({ 'a.1000': 'x' })
+
+    assert.ok(Array.isArray(a))
+    assert.strictEqual(a.length, 1001)
+  })
+
+  test('Should keep non-index properties on arrays', function () {
+    for (const key of ['Infinity', '4294967295', '1001.5']) {
+      const { a } = unflatten({ 'a:0': 'x', ['a:' + key]: 'y' }, { delimiter: ':' })
+
+      assert.deepStrictEqual(a, Object.assign(['x'], { [key]: 'y' }))
+    }
+  })
+
+  test('Should preserve leading zeros on array properties when object is true', function () {
+    const { a } = unflatten({ a: [], 'a.05000': 'x' }, { object: true })
+
+    assert.deepStrictEqual(a, Object.assign([], { '05000': 'x' }))
+  })
+
+  test('Should convert an existing array when a later index exceeds the limit', function () {
+    const expected = { a: { 0: 'x', 4294967294: 'y' } }
+
+    assert.deepStrictEqual(unflatten({ 'a.0': 'x', 'a.4294967294': 'y' }), expected)
+    assert.deepStrictEqual(unflatten({ 'a.4294967294': 'y', 'a.0': 'x' }), expected)
+    assert.deepStrictEqual(unflatten({ a: ['x'], 'a.4294967294': 'y' }), expected)
+  })
+
+  test('Should apply to nested arrays and values', function () {
+    assert.deepStrictEqual(unflatten({ 'a.0.5000.b': 'x' }), { a: [{ 5000: { b: 'x' } }] })
+    assert.deepStrictEqual(unflatten({ a: { 'b.5000': 'x' } }), { a: { b: { 5000: 'x' } } })
+  })
+
+  test('Should not allow the array length to be set', function () {
+    assert.deepStrictEqual(
+      unflatten({ 'a.0': 'x', 'a.length': 4294967295 }),
+      { a: { 0: 'x', length: 4294967295 } }
+    )
+  })
+
+  test('Should not extend or modify arrays preserved by safe', function () {
+    const b = ['x']
+
+    assert.deepStrictEqual(
+      unflatten({ a: { b }, 'a.b.4294967294': 'y' }, { safe: true, object: true }),
+      { a: { b: { 0: 'x', 4294967294: 'y' } } }
+    )
+    assert.deepStrictEqual(b, ['x'])
+  })
+
+  test('Should restore dense arrays larger than the limit', function () {
+    const obj = { a: Array.from({ length: 5000 }, (_, i) => i) }
+
+    assert.deepStrictEqual(unflatten(flatten(obj)), obj)
+  })
+
+  test('Should support a custom limit', function () {
+    assert.deepStrictEqual(unflatten({ 'a.1': 'x' }, { arrayLimit: 0 }), { a: { 1: 'x' } })
+    assert.deepStrictEqual(unflatten({ 'a.6': 'x' }, { arrayLimit: 5 }), { a: { 6: 'x' } })
+    assert.strictEqual(unflatten({ 'a.5000': 'x' }, { arrayLimit: Infinity }).a.length, 5001)
+  })
+
+  test('Should use the default limit for NaN', function () {
+    const result = unflatten({ 'a.1000': 'x', 'b.1001': 'y' }, { arrayLimit: NaN })
+
+    assert.strictEqual(result.a.length, 1001)
+    assert.deepStrictEqual(result.b, { 1001: 'y' })
+  })
+})
+
 describe('Order of Keys', function () {
   test('Order of keys should not be changed after round trip flatten/unflatten', function () {
     const obj = {
