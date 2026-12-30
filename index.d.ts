@@ -5,7 +5,7 @@ export interface FlattenOptions {
   transformKey?: (key: string) => string;
 }
 
-export function flatten<T, R>(target: T, options?: FlattenOptions): R;
+export function flatten<T extends {}, R>(target: T, options?: FlattenOptions): R;
 
 export interface UnflattenOptions {
   delimiter?: string;
